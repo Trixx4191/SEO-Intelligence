@@ -189,7 +189,7 @@ export default function GlobePage() {
             ${escapeHtml(formatGeo(result.geo))}
           </div>
           <div style="font-size: 9px; color: var(--text-3);">
-            ${escapeHtml(result.geo?.host || '')}
+            ${escapeHtml([result.geo?.host, result.geo?.ip, result.geo?.isp].filter(Boolean).join(' · '))}
           </div>
         </div>
       `)
@@ -294,7 +294,7 @@ export default function GlobePage() {
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: '11px', fontWeight: 500 }} className="truncate">{r.title}</div>
                     <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: 'var(--text-3)' }}>
-                      {formatGeo(r.geo)} · {r.geo?.confidence || 'estimated'}
+                      {formatGeo(r.geo)} · {r.geo?.ip || r.geo?.confidence || 'estimated'}
                     </div>
                   </div>
                 </button>
@@ -332,8 +332,16 @@ function SelectedSource({ selected, onClear }) {
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: 'var(--text-3)', marginBottom: '4px' }}>
         {selected.geo?.region || 'Unknown region'} · {selected.geo?.country || 'Unknown country'}
       </div>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: 'var(--text-3)', marginBottom: '4px' }}>
+        {selected.geo?.host || 'unknown host'} · {selected.geo?.ip || 'no ip'} · {selected.geo?.confidence || 'estimated'}
+      </div>
+      <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: 'var(--text-3)', marginBottom: '4px' }}>
+        {[selected.geo?.isp, selected.geo?.org, selected.geo?.asn].filter(Boolean).join(' · ') || 'No network owner data'}
+      </div>
       <div style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', color: 'var(--text-3)', marginBottom: '10px' }}>
-        {selected.geo?.host || 'unknown host'} · {selected.geo?.confidence || 'estimated'} · {selected.geo?.lat?.toFixed(3)}, {selected.geo?.lng?.toFixed(3)}
+        {selected.geo?.lat?.toFixed(3)}, {selected.geo?.lng?.toFixed(3)}
+        {selected.geo?.hosting ? ' · hosting/CDN' : ''}
+        {selected.geo?.proxy ? ' · proxy' : ''}
       </div>
       <span className={`tag ${selected.type}`} style={{ marginBottom: '10px', display: 'inline-block' }}>{selected.type}</span>
       {(selected.aiSummary || selected.snippet) && (

@@ -6,7 +6,7 @@ import {
   searchSerper, searchSerperNews, getRelatedQueries,
   searchReddit, searchYouTube,
   analyzeResults, generateKeywordCluster, summarizeSource, detectContentGap,
-  resolveSourceGeo,
+  resolveSourceIpGeo,
 } from '../utils/api'
 import { useSearchStore, useVaultStore } from '../store'
 
@@ -109,7 +109,8 @@ export function useSearch() {
 
       // Apply domain filters
       const filtered = applyFilters(allResults, filters)
-      const geolocated = resolveSourceGeo(filtered)
+      setProgress('Resolving source DNS/IP geolocation...')
+      const geolocated = await resolveSourceIpGeo(filtered)
       setResults({ results: geolocated, related, query })
 
       // ── Phase 5: Deep AI analysis ────────────────────────

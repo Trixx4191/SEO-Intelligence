@@ -359,6 +359,75 @@ export function resolveSourceGeo(results = []) {
   })
 }
 
+export async function resolveSourceIpGeo(results = []) {
+  const heuristicResults = resolveSourceGeo(results)
+  const hosts = Array.from(new Set(
+    heuristicResults
+      .map(result => result.geo?.host || getHostname(result.link))
+      .filter(Boolean)
+  ))
+
+  if (!hosts.length) return heuristicResults
+
+  try {
+    const { invoke } = await import('@tauri-apps/api/core')
+    const resolved = await invoke('resolve_ip_geolocation', { hosts })
+    const byHost = Object.fromEntries((resolved || []).map(item => [item.host, item]))
+
+    return heuristicResults.map((result, index) => {
+      const host = result.geo?.host || getHostname(result.link)
+      const ipGeo = byHost[host]
+      if (!ipGeo || ipGeo.status !== 'success' || ipGeo.lat == null || ipGeo.lng == null) {
+        return {
+          ...result,
+          geo: {
+            ...result.geo,
+            ip: ipGeo?.ip || result.geo?.ip,
+            ipStatus: ipGeo?.status || 'unavailable',
+            ipMessage: ipGeo?.message || 'Native IP geolocation unavailable; using source estimate.',
+            ipConfidence: ipGeo?.confidence || 'fallback',
+          },
+        }
+      }
+
+      return {
+        ...result,
+        geo: {
+          ...result.geo,
+          city: ipGeo.city || result.geo?.city,
+          region: ipGeo.region || result.geo?.region,
+          country: ipGeo.country || result.geo?.country,
+          lat: ipGeo.lat + offsetForIndex(index, 0.08),
+          lng: ipGeo.lng + offsetForIndex(index + 11, 0.12),
+          host,
+          ip: ipGeo.ip,
+          isp: ipGeo.isp,
+          org: ipGeo.org,
+          asn: ipGeo.asn,
+          reverse: ipGeo.reverse,
+          proxy: ipGeo.proxy,
+          hosting: ipGeo.hosting,
+          confidence: 'dns-ip',
+          ipStatus: ipGeo.status,
+          ipMessage: ipGeo.message,
+          ipConfidence: ipGeo.confidence,
+        },
+      }
+    })
+  } catch (err) {
+    console.warn('Native IP geolocation unavailable:', err)
+    return heuristicResults.map(result => ({
+      ...result,
+      geo: {
+        ...result.geo,
+        ipStatus: 'unavailable',
+        ipMessage: err?.message || String(err),
+        ipConfidence: 'fallback',
+      },
+    }))
+  }
+}
+
 function resolveHostGeo(host, source) {
   if (source === 'reddit') return GEO_BY_HOST['reddit.com']
   if (source === 'youtube') return GEO_BY_HOST['youtube.com']

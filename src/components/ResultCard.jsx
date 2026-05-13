@@ -104,7 +104,12 @@ export default function ResultCard({ result, index }) {
           )}
           {geo?.country && (
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--accent)' }}>
-              ◉ {geo.city ? `${geo.city}, ` : ''}{geo.country}
+              ◉ {geo.city ? `${geo.city}, ` : ''}{geo.country}{geo.ip ? ` · ${geo.ip}` : ''}
+            </span>
+          )}
+          {geo?.isp && (
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--text-3)' }}>
+              {geo.isp}
             </span>
           )}
           {source && (
