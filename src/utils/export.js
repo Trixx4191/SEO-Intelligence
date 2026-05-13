@@ -201,9 +201,9 @@ export async function writeToObsidian(session, vaultPath) {
   if (!vaultPath) throw new Error('Obsidian vault path not set. Go to Settings.')
 
   try {
-    const { writeTextFile, createDir } = await import('@tauri-apps/api/fs')
+    const { writeTextFile, mkdir } = await import('@tauri-apps/plugin-fs')
     const folder = `${vaultPath}/SEO Intelligence`
-    await createDir(folder, { recursive: true })
+    await mkdir(folder, { recursive: true })
 
     const filename = session.query
       .replace(/[^a-z0-9\s]/gi, '')
