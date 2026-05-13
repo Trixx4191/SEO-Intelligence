@@ -1,0 +1,24 @@
+# Environment 
+.env
+.env.local
+.env.*.local
+
+# Build outputs
+dist/
+dist-ssr/
+target/
+
+# Dependencies
+node_modules/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Tauri
+src-tauri/target/

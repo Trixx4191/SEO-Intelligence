@@ -1,0 +1,220 @@
+/* ============================================================
+   SEO INTELLIGENCE — BRUTALIST DESIGN SYSTEM
+   Raw. Typographic. Intentional. No decorative fluff.
+   ============================================================ */
+
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Bebas+Neue&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap');
+
+:root {
+  /* Core palette — brutalist dark */
+  --bg:           #0a0a0a;
+  --bg-2:         #111111;
+  --bg-3:         #1a1a1a;
+  --border:       #2a2a2a;
+  --border-hot:   #ffffff;
+
+  /* Text */
+  --text:         #e8e8e8;
+  --text-2:       #888888;
+  --text-3:       #444444;
+
+  /* Accent — single hot color, everything else is B&W */
+  --accent:       #00ff88;
+  --accent-dim:   #00ff8820;
+  --accent-mid:   #00ff8860;
+  --danger:       #ff3333;
+  --warn:         #ffaa00;
+  --info:         #3399ff;
+
+  /* Trend colors */
+  --rising:       #00ff88;
+  --peaking:      #ffaa00;
+  --fading:       #ff3333;
+  --evergreen:    #3399ff;
+
+  /* Typography */
+  --font-display: 'Bebas Neue', sans-serif;
+  --font-mono:    'Space Mono', monospace;
+  --font-body:    'IBM Plex Sans', sans-serif;
+
+  /* Spacing scale */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+
+  /* Borders — thick and raw */
+  --b1: 1px solid var(--border);
+  --b2: 2px solid var(--border);
+  --b3: 2px solid var(--border-hot);
+  --b-accent: 2px solid var(--accent);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html, body, #root {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  cursor: default;
+  user-select: none;
+}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); }
+::-webkit-scrollbar-thumb:hover { background: var(--text-3); }
+
+/* ── Typography ── */
+h1, h2, h3, h4 { font-family: var(--font-display); letter-spacing: 0.05em; line-height: 1; }
+h1 { font-size: 48px; }
+h2 { font-size: 32px; }
+h3 { font-size: 24px; }
+h4 { font-size: 18px; }
+
+.mono { font-family: var(--font-mono); font-size: 12px; }
+.label { font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase; color: var(--text-2); }
+
+/* ── Base Input ── */
+input, textarea, select {
+  background: var(--bg-2);
+  border: var(--b2);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 14px;
+  padding: var(--s3) var(--s4);
+  outline: none;
+  width: 100%;
+  transition: border-color 0.15s;
+  user-select: text;
+}
+input:focus, textarea:focus, select:focus {
+  border-color: var(--accent);
+}
+input::placeholder { color: var(--text-3); font-family: var(--font-mono); font-size: 12px; }
+
+/* ── Buttons ── */
+button {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: var(--b2);
+  padding: var(--s2) var(--s4);
+  transition: all 0.1s;
+  background: transparent;
+  color: var(--text);
+}
+button:hover { border-color: var(--accent); color: var(--accent); }
+button.primary {
+  background: var(--accent);
+  color: var(--bg);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+button.primary:hover { background: var(--text); border-color: var(--text); color: var(--bg); }
+button.danger { border-color: var(--danger); color: var(--danger); }
+button.danger:hover { background: var(--danger); color: var(--bg); }
+button:disabled { opacity: 0.3; cursor: not-allowed; }
+button:disabled:hover { border-color: var(--border); color: var(--text); }
+
+/* ── Cards ── */
+.card {
+  background: var(--bg-2);
+  border: var(--b1);
+  padding: var(--s5);
+}
+.card:hover { border-color: var(--border-hot); }
+
+/* ── Tags ── */
+.tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 2px var(--s2);
+  border: 1px solid currentColor;
+  display: inline-block;
+}
+.tag.rising  { color: var(--rising); }
+.tag.peaking { color: var(--peaking); }
+.tag.fading  { color: var(--fading); }
+.tag.evergreen { color: var(--evergreen); }
+.tag.news    { color: var(--info); }
+.tag.blog    { color: var(--text-2); }
+.tag.reddit  { color: var(--warn); }
+.tag.video   { color: var(--danger); }
+.tag.academic { color: var(--accent); }
+
+/* ── Divider ── */
+.divider { border: none; border-top: var(--b1); margin: var(--s5) 0; }
+
+/* ── Utility ── */
+.flex { display: flex; }
+.flex-col { display: flex; flex-direction: column; }
+.items-center { align-items: center; }
+.justify-between { justify-content: space-between; }
+.gap-1 { gap: var(--s2); }
+.gap-2 { gap: var(--s4); }
+.gap-3 { gap: var(--s5); }
+.grow { flex: 1; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.text-accent { color: var(--accent); }
+.text-dim { color: var(--text-2); }
+.text-danger { color: var(--danger); }
+
+/* ── Animations ── */
+@keyframes pulse-accent {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
+}
+@keyframes scan-line {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(100vh); }
+}
+@keyframes fade-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.fade-in { animation: fade-in 0.25s ease forwards; }
+.pulse { animation: pulse-accent 1.5s ease-in-out infinite; }
+
+/* ── Loading state ── */
+.loading-bar {
+  height: 2px;
+  background: var(--bg-3);
+  position: relative;
+  overflow: hidden;
+}
+.loading-bar::after {
+  content: '';
+  position: absolute;
+  left: -40%;
+  width: 40%;
+  height: 100%;
+  background: var(--accent);
+  animation: loading-slide 1s ease-in-out infinite;
+}
+@keyframes loading-slide {
+  0% { left: -40%; }
+  100% { left: 100%; }
+}
