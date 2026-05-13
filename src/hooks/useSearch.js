@@ -6,6 +6,7 @@ import {
   searchSerper, searchSerperNews, getRelatedQueries,
   searchReddit, searchYouTube,
   analyzeResults, generateKeywordCluster, summarizeSource, detectContentGap,
+  resolveSourceGeo,
 } from '../utils/api'
 import { useSearchStore, useVaultStore } from '../store'
 
@@ -108,7 +109,8 @@ export function useSearch() {
 
       // Apply domain filters
       const filtered = applyFilters(allResults, filters)
-      setResults({ results: filtered, related, query })
+      const geolocated = resolveSourceGeo(filtered)
+      setResults({ results: geolocated, related, query })
 
       // ── Phase 5: Deep AI analysis ────────────────────────
       setProgress('Running deep SEO analysis...')
@@ -127,7 +129,7 @@ export function useSearch() {
       // ── Auto-save to vault ───────────────────────────────
       const session = {
         query,
-        results:  filtered,
+        results:  geolocated,
         analysis: analysisResult.value,
         keywords: keywordsResult.value,
         gaps:     gapsResult.value,

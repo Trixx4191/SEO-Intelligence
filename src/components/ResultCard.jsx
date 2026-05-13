@@ -1,5 +1,5 @@
 export default function ResultCard({ result, index }) {
-  const { title, link, snippet, aiSummary, type, source, date, quality, score, thumbnail } = result
+  const { title, link, snippet, aiSummary, type, source, date, quality, score, thumbnail, geo } = result
 
   const typeColors = {
     news:       'var(--info)',
@@ -100,6 +100,11 @@ export default function ResultCard({ result, index }) {
           {score !== undefined && (
             <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--warn)' }}>
               ▲ {score.toLocaleString()} upvotes
+            </span>
+          )}
+          {geo?.country && (
+            <span style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--accent)' }}>
+              ◉ {geo.city ? `${geo.city}, ` : ''}{geo.country}
             </span>
           )}
           {source && (

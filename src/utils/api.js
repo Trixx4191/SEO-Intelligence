@@ -278,3 +278,346 @@ Return ONLY valid JSON:
     return null
   }
 }
+
+// ── SOURCE GEOLOCATION — deterministic source-origin resolver ─────────────
+// This is intentionally local and free: it estimates the publishing/source
+// location from platform, domain, and country-code TLD signals.
+const GEO_BY_HOST = {
+  'reddit.com': { city: 'San Francisco', region: 'California', country: 'United States', lat: 37.7749, lng: -122.4194, confidence: 'platform' },
+  'youtube.com': { city: 'San Bruno', region: 'California', country: 'United States', lat: 37.6282, lng: -122.4269, confidence: 'platform' },
+  'youtu.be': { city: 'San Bruno', region: 'California', country: 'United States', lat: 37.6282, lng: -122.4269, confidence: 'platform' },
+  'medium.com': { city: 'San Francisco', region: 'California', country: 'United States', lat: 37.7749, lng: -122.4194, confidence: 'platform' },
+  'substack.com': { city: 'San Francisco', region: 'California', country: 'United States', lat: 37.7749, lng: -122.4194, confidence: 'platform' },
+  'linkedin.com': { city: 'Sunnyvale', region: 'California', country: 'United States', lat: 37.3688, lng: -122.0363, confidence: 'platform' },
+  'twitter.com': { city: 'San Francisco', region: 'California', country: 'United States', lat: 37.7749, lng: -122.4194, confidence: 'platform' },
+  'x.com': { city: 'San Francisco', region: 'California', country: 'United States', lat: 37.7749, lng: -122.4194, confidence: 'platform' },
+  'github.com': { city: 'San Francisco', region: 'California', country: 'United States', lat: 37.7749, lng: -122.4194, confidence: 'platform' },
+  'wikipedia.org': { city: 'San Francisco', region: 'California', country: 'United States', lat: 37.7749, lng: -122.4194, confidence: 'platform' },
+  'bbc.com': { city: 'London', region: 'England', country: 'United Kingdom', lat: 51.5074, lng: -0.1278, confidence: 'publisher' },
+  'bbc.co.uk': { city: 'London', region: 'England', country: 'United Kingdom', lat: 51.5074, lng: -0.1278, confidence: 'publisher' },
+  'theguardian.com': { city: 'London', region: 'England', country: 'United Kingdom', lat: 51.5074, lng: -0.1278, confidence: 'publisher' },
+  'reuters.com': { city: 'London', region: 'England', country: 'United Kingdom', lat: 51.5074, lng: -0.1278, confidence: 'publisher' },
+  'apnews.com': { city: 'New York', region: 'New York', country: 'United States', lat: 40.7128, lng: -74.006, confidence: 'publisher' },
+  'nytimes.com': { city: 'New York', region: 'New York', country: 'United States', lat: 40.7128, lng: -74.006, confidence: 'publisher' },
+  'washingtonpost.com': { city: 'Washington', region: 'District of Columbia', country: 'United States', lat: 38.9072, lng: -77.0369, confidence: 'publisher' },
+  'cnn.com': { city: 'Atlanta', region: 'Georgia', country: 'United States', lat: 33.749, lng: -84.388, confidence: 'publisher' },
+  'forbes.com': { city: 'Jersey City', region: 'New Jersey', country: 'United States', lat: 40.7178, lng: -74.0431, confidence: 'publisher' },
+  'techcrunch.com': { city: 'San Francisco', region: 'California', country: 'United States', lat: 37.7749, lng: -122.4194, confidence: 'publisher' },
+  'wired.com': { city: 'San Francisco', region: 'California', country: 'United States', lat: 37.7749, lng: -122.4194, confidence: 'publisher' },
+}
+
+const GEO_BY_TLD = {
+  us: { city: 'Washington', region: 'District of Columbia', country: 'United States', lat: 38.9072, lng: -77.0369, confidence: 'tld' },
+  uk: { city: 'London', region: 'England', country: 'United Kingdom', lat: 51.5074, lng: -0.1278, confidence: 'tld' },
+  ca: { city: 'Toronto', region: 'Ontario', country: 'Canada', lat: 43.6532, lng: -79.3832, confidence: 'tld' },
+  au: { city: 'Sydney', region: 'New South Wales', country: 'Australia', lat: -33.8688, lng: 151.2093, confidence: 'tld' },
+  de: { city: 'Berlin', region: 'Berlin', country: 'Germany', lat: 52.52, lng: 13.405, confidence: 'tld' },
+  fr: { city: 'Paris', region: 'Ile-de-France', country: 'France', lat: 48.8566, lng: 2.3522, confidence: 'tld' },
+  it: { city: 'Rome', region: 'Lazio', country: 'Italy', lat: 41.9028, lng: 12.4964, confidence: 'tld' },
+  es: { city: 'Madrid', region: 'Madrid', country: 'Spain', lat: 40.4168, lng: -3.7038, confidence: 'tld' },
+  nl: { city: 'Amsterdam', region: 'North Holland', country: 'Netherlands', lat: 52.3676, lng: 4.9041, confidence: 'tld' },
+  se: { city: 'Stockholm', region: 'Stockholm', country: 'Sweden', lat: 59.3293, lng: 18.0686, confidence: 'tld' },
+  no: { city: 'Oslo', region: 'Oslo', country: 'Norway', lat: 59.9139, lng: 10.7522, confidence: 'tld' },
+  dk: { city: 'Copenhagen', region: 'Capital Region', country: 'Denmark', lat: 55.6761, lng: 12.5683, confidence: 'tld' },
+  fi: { city: 'Helsinki', region: 'Uusimaa', country: 'Finland', lat: 60.1699, lng: 24.9384, confidence: 'tld' },
+  in: { city: 'New Delhi', region: 'Delhi', country: 'India', lat: 28.6139, lng: 77.209, confidence: 'tld' },
+  jp: { city: 'Tokyo', region: 'Tokyo', country: 'Japan', lat: 35.6762, lng: 139.6503, confidence: 'tld' },
+  cn: { city: 'Beijing', region: 'Beijing', country: 'China', lat: 39.9042, lng: 116.4074, confidence: 'tld' },
+  kr: { city: 'Seoul', region: 'Seoul', country: 'South Korea', lat: 37.5665, lng: 126.978, confidence: 'tld' },
+  br: { city: 'Sao Paulo', region: 'Sao Paulo', country: 'Brazil', lat: -23.5558, lng: -46.6396, confidence: 'tld' },
+  mx: { city: 'Mexico City', region: 'CDMX', country: 'Mexico', lat: 19.4326, lng: -99.1332, confidence: 'tld' },
+  za: { city: 'Johannesburg', region: 'Gauteng', country: 'South Africa', lat: -26.2041, lng: 28.0473, confidence: 'tld' },
+  ng: { city: 'Lagos', region: 'Lagos', country: 'Nigeria', lat: 6.5244, lng: 3.3792, confidence: 'tld' },
+  gh: { city: 'Accra', region: 'Greater Accra', country: 'Ghana', lat: 5.6037, lng: -0.187, confidence: 'tld' },
+}
+
+const DEFAULT_GEO = {
+  city: 'New York',
+  region: 'New York',
+  country: 'United States',
+  lat: 40.7128,
+  lng: -74.006,
+  confidence: 'default',
+}
+
+export function resolveSourceGeo(results = []) {
+  return results.map((result, index) => {
+    if (result.geo?.lat != null && result.geo?.lng != null) return result
+
+    const host = getHostname(result.link)
+    const geo = resolveHostGeo(host, result.source)
+    return {
+      ...result,
+      geo: {
+        ...geo,
+        host,
+        // Spread duplicate pings from the same city so markers remain clickable.
+        lat: geo.lat + offsetForIndex(index, 0.18),
+        lng: geo.lng + offsetForIndex(index + 7, 0.28),
+      },
+    }
+  })
+}
+
+function resolveHostGeo(host, source) {
+  if (source === 'reddit') return GEO_BY_HOST['reddit.com']
+  if (source === 'youtube') return GEO_BY_HOST['youtube.com']
+
+  const known = Object.entries(GEO_BY_HOST).find(([domain]) =>
+    host === domain || host.endsWith(`.${domain}`)
+  )
+  if (known) return known[1]
+
+  const parts = host.split('.').filter(Boolean)
+  const tld = parts.at(-1)
+  const secondLevel = parts.at(-2)
+  if (GEO_BY_TLD[tld]) return GEO_BY_TLD[tld]
+  if (tld === 'uk' && secondLevel === 'co') return GEO_BY_TLD.uk
+  if (tld === 'au' && secondLevel === 'com') return GEO_BY_TLD.au
+
+  return DEFAULT_GEO
+}
+
+function getHostname(url = '') {
+  try {
+    return new URL(url).hostname.replace(/^www\./, '').toLowerCase()
+  } catch {
+    return ''
+  }
+}
+
+function offsetForIndex(index, scale) {
+  const wave = Math.sin(index * 12.9898) * 43758.5453
+  return (wave - Math.floor(wave) - 0.5) * scale
+}
+
+// ============================================================
+//  PHASE 2 API ADDITIONS
+// ============================================================
+const DATAFORSEO_LOGIN = import.meta.env.VITE_DATAFORSEO_LOGIN
+const DATAFORSEO_PASS  = import.meta.env.VITE_DATAFORSEO_PASSWORD
+const SERPAPI_KEY      = import.meta.env.VITE_SERPAPI_KEY
+
+// ── DATAFORSEO — Real Keyword Volume + Difficulty + CPC ─────
+export async function getKeywordMetrics(keywords) {
+  if (!DATAFORSEO_LOGIN || !DATAFORSEO_PASS) return null
+  const auth = btoa(`${DATAFORSEO_LOGIN}:${DATAFORSEO_PASS}`)
+  const body = [{
+    keywords: keywords.slice(0, 100),
+    language_code: 'en',
+    location_code: 2840, // US
+  }]
+  try {
+    const res = await fetch('https://api.dataforseo.com/v3/keywords_data/google_ads/search_volume/live', {
+      method: 'POST',
+      headers: { 'Authorization': `Basic ${auth}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!res.ok) throw new Error(`DataForSEO error: ${res.status}`)
+    const data = await res.json()
+    const items = data.tasks?.[0]?.result || []
+    // Return as map: keyword -> metrics
+    return Object.fromEntries(items.map(item => [
+      item.keyword,
+      {
+        volume:     item.search_volume || 0,
+        cpc:        item.cpc || 0,
+        competition: item.competition || 0,
+        trend:      item.monthly_searches || [],
+      }
+    ]))
+  } catch (e) {
+    console.warn('DataForSEO unavailable:', e.message)
+    return null
+  }
+}
+
+export async function getKeywordDifficulty(keywords) {
+  if (!DATAFORSEO_LOGIN || !DATAFORSEO_PASS) return null
+  const auth = btoa(`${DATAFORSEO_LOGIN}:${DATAFORSEO_PASS}`)
+  const body = [{
+    keywords: keywords.slice(0, 100),
+    language_code: 'en',
+    location_code: 2840,
+  }]
+  try {
+    const res = await fetch('https://api.dataforseo.com/v3/dataforseo_labs/google/keyword_difficulty/live', {
+      method: 'POST',
+      headers: { 'Authorization': `Basic ${auth}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!res.ok) throw new Error(`DataForSEO KD error: ${res.status}`)
+    const data = await res.json()
+    const items = data.tasks?.[0]?.result?.items || []
+    return Object.fromEntries(items.map(i => [i.keyword, { difficulty: i.keyword_difficulty || 0 }]))
+  } catch (e) {
+    console.warn('DataForSEO KD unavailable:', e.message)
+    return null
+  }
+}
+
+export async function getBacklinkData(urls) {
+  if (!DATAFORSEO_LOGIN || !DATAFORSEO_PASS) return null
+  const auth = btoa(`${DATAFORSEO_LOGIN}:${DATAFORSEO_PASS}`)
+  const body = urls.slice(0, 10).map(url => ({ target: url, limit: 1 }))
+  try {
+    const res = await fetch('https://api.dataforseo.com/v3/backlinks/summary/live', {
+      method: 'POST',
+      headers: { 'Authorization': `Basic ${auth}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    if (!res.ok) throw new Error(`DataForSEO backlinks error: ${res.status}`)
+    const data = await res.json()
+    const results = data.tasks || []
+    return Object.fromEntries(results.map((t, i) => [
+      urls[i],
+      {
+        backlinks:   t.result?.[0]?.backlinks || 0,
+        domainRank:  t.result?.[0]?.rank || 0,
+        referringDomains: t.result?.[0]?.referring_domains || 0,
+      }
+    ]))
+  } catch (e) {
+    console.warn('DataForSEO backlinks unavailable:', e.message)
+    return null
+  }
+}
+
+// ── SERPAPI — Deep SERP Features ────────────────────────────
+export async function getSerpFeatures(query) {
+  if (!SERPAPI_KEY) return null
+  try {
+    const url = new URL('https://serpapi.com/search')
+    url.searchParams.set('q', query)
+    url.searchParams.set('api_key', SERPAPI_KEY)
+    url.searchParams.set('engine', 'google')
+    url.searchParams.set('num', '20')
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(`SerpAPI error: ${res.status}`)
+    const data = await res.json()
+    return {
+      featuredSnippet:  data.answer_box || null,
+      knowledgeGraph:   data.knowledge_graph || null,
+      localResults:     data.local_results?.places || [],
+      relatedSearches:  data.related_searches || [],
+      peopleAlsoAsk:    data.related_questions || [],
+      shoppingResults:  data.shopping_results || [],
+      topStories:       data.top_stories || [],
+      organicCount:     data.organic_results?.length || 0,
+    }
+  } catch (e) {
+    console.warn('SerpAPI unavailable:', e.message)
+    return null
+  }
+}
+
+// ── COMPETITOR URL ANALYZER ──────────────────────────────────
+export async function analyzeCompetitorURL(url, query) {
+  // Fetch page via a CORS proxy (public for dev; replace with your own in prod)
+  let pageText = ''
+  try {
+    const proxy = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`
+    const res = await fetch(proxy)
+    const data = await res.json()
+    // Strip HTML tags, get raw text
+    const div = document.createElement('div')
+    div.innerHTML = data.contents || ''
+    pageText = div.innerText?.slice(0, 6000) || ''
+  } catch {
+    pageText = `[Could not fetch page content for ${url}]`
+  }
+
+  const system = `You are an SEO competitive analyst. Analyze this competitor page against a target query.
+Return ONLY valid JSON:
+{
+  "wordCount": number,
+  "mainTopic": "string",
+  "headings": ["h1", "h2s..."],
+  "keywordDensity": "low|medium|high",
+  "topicsOWNED": ["topics they cover well"],
+  "topicsMISSING": ["topics they don't cover — your opportunities"],
+  "contentType": "guide|listicle|news|product|review|tool",
+  "readabilityScore": "beginner|intermediate|expert",
+  "estimatedDA": "low|medium|high",
+  "attackPlan": "1-2 sentence strategy to outrank this page"
+}`
+
+  const raw = await callClaudeDeep([{
+    role: 'user',
+    content: `Query: "${query}"\nCompetitor URL: ${url}\n\nPage content:\n${pageText}`
+  }], system)
+
+  try {
+    return JSON.parse(raw.replace(/```json|```/g, '').trim())
+  } catch {
+    return null
+  }
+}
+
+// ── TOPIC COMPARISON ─────────────────────────────────────────
+export async function compareTopics(topicA, topicB) {
+  const system = `You are an SEO strategist. Compare two topics side by side.
+Return ONLY valid JSON:
+{
+  "winner": "A|B|tie",
+  "winnerReason": "string",
+  "topicA": {
+    "estimatedVolume": "low|medium|high",
+    "competition": "low|medium|high",
+    "trend": "rising|stable|declining",
+    "bestContentType": "string",
+    "targetAudience": "string",
+    "timeToRank": "weeks|months|years"
+  },
+  "topicB": {
+    "estimatedVolume": "low|medium|high",
+    "competition": "low|medium|high",
+    "trend": "rising|stable|declining",
+    "bestContentType": "string",
+    "targetAudience": "string",
+    "timeToRank": "weeks|months|years"
+  },
+  "overlap": ["shared keywords or themes"],
+  "recommendation": "Which to pursue first and why"
+}`
+
+  const raw = await callClaudeDeep([{
+    role: 'user',
+    content: `Compare these two topics for SEO opportunity:\nTopic A: "${topicA}"\nTopic B: "${topicB}"`
+  }], system)
+
+  try {
+    return JSON.parse(raw.replace(/```json|```/g, '').trim())
+  } catch {
+    return null
+  }
+}
+
+// ── PASSIVE MONITOR — Velocity Check ────────────────────────
+export async function checkTopicVelocity(topic, previousScore) {
+  // Run a lightweight search + re-score momentum
+  try {
+    const res = await fetch('https://google.serper.dev/search', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-API-KEY': SERPER_KEY },
+      body: JSON.stringify({ q: topic, num: 5 }),
+    })
+    const data = await res.json()
+    const results = data.organic || []
+
+    const system = `Return ONLY valid JSON: { "momentumScore": 0-100, "velocitySignal": "spiking|rising|stable|declining|dead", "reason": "one sentence" }`
+    const raw = await callClaude([{
+      role: 'user',
+      content: `Topic: "${topic}"\nPrevious score: ${previousScore ?? 'unknown'}\nCurrent top results:\n${results.map(r => `- ${r.title}: ${r.snippet}`).join('\n')}`
+    }], system, 300)
+
+    const parsed = JSON.parse(raw.replace(/```json|```/g, '').trim())
+    return {
+      ...parsed,
+      checkedAt: new Date().toISOString(),
+      delta: previousScore != null ? parsed.momentumScore - previousScore : 0,
+    }
+  } catch (e) {
+    return { momentumScore: previousScore || 50, velocitySignal: 'stable', reason: 'Check failed', checkedAt: new Date().toISOString(), delta: 0 }
+  }
+}

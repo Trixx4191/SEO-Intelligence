@@ -262,11 +262,14 @@ export function SettingsPage() {
   const [saved, setSaved] = useState(false)
 
   const envKeys = [
-    { key: 'VITE_ANTHROPIC_API_KEY',    label: 'Anthropic API Key',    url: 'https://platform.anthropic.com' },
-    { key: 'VITE_SERPER_API_KEY',       label: 'Serper.dev API Key',   url: 'https://serper.dev' },
-    { key: 'VITE_REDDIT_CLIENT_ID',     label: 'Reddit Client ID',     url: 'https://reddit.com/prefs/apps' },
-    { key: 'VITE_REDDIT_CLIENT_SECRET', label: 'Reddit Client Secret', url: 'https://reddit.com/prefs/apps' },
-    { key: 'VITE_YOUTUBE_API_KEY',      label: 'YouTube API Key',      url: 'https://console.cloud.google.com' },
+    { key: 'VITE_ANTHROPIC_API_KEY',    label: 'Anthropic API Key',       url: 'https://platform.anthropic.com',  phase: 1 },
+    { key: 'VITE_SERPER_API_KEY',       label: 'Serper.dev API Key',      url: 'https://serper.dev',              phase: 1 },
+    { key: 'VITE_REDDIT_CLIENT_ID',     label: 'Reddit Client ID',        url: 'https://reddit.com/prefs/apps',   phase: 1 },
+    { key: 'VITE_REDDIT_CLIENT_SECRET', label: 'Reddit Client Secret',    url: 'https://reddit.com/prefs/apps',   phase: 1 },
+    { key: 'VITE_YOUTUBE_API_KEY',      label: 'YouTube API Key',         url: 'https://console.cloud.google.com', phase: 1 },
+    { key: 'VITE_DATAFORSEO_LOGIN',     label: 'DataForSEO Login (email)',url: 'https://dataforseo.com',          phase: 2 },
+    { key: 'VITE_DATAFORSEO_PASSWORD',  label: 'DataForSEO Password',     url: 'https://dataforseo.com',          phase: 2 },
+    { key: 'VITE_SERPAPI_KEY',          label: 'SerpAPI Key',             url: 'https://serpapi.com',             phase: 2 },
   ]
 
   function savePath() {
@@ -291,14 +294,19 @@ export function SettingsPage() {
             Edit that file and restart the app to update keys. Never commit .env to git.
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {envKeys.map(({ key, label, url }) => {
+            {envKeys.map(({ key, label, url, phase }) => {
               const val = import.meta.env[key]
               const set = val && !val.includes('your_') && val.length > 10
               return (
                 <div key={key} style={{ display: 'flex', gap: '12px', alignItems: 'center', padding: '10px 14px', border: '1px solid var(--border)', background: 'var(--bg)' }}>
                   <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: set ? 'var(--rising)' : 'var(--fading)', flexShrink: 0 }} />
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: '13px', fontWeight: 500 }}>{label}</div>
+                    <div style={{ fontSize: '13px', fontWeight: 500, display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      {label}
+                      <span style={{ fontFamily: 'var(--font-mono)', fontSize: '9px', padding: '1px 6px', border: `1px solid ${phase === 2 ? 'var(--accent)' : 'var(--border)'}`, color: phase === 2 ? 'var(--accent)' : 'var(--text-3)' }}>
+                        P{phase}
+                      </span>
+                    </div>
                     <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: 'var(--text-3)' }}>{key}</div>
                   </div>
                   <div style={{ fontFamily: 'var(--font-mono)', fontSize: '10px', color: set ? 'var(--rising)' : 'var(--fading)' }}>
