@@ -5,9 +5,11 @@
 import {
   searchSerper, searchSerperNews, getRelatedQueries,
   searchReddit, searchYouTube,
+  searchSerperDeep, searchHackerNews, searchTwitterTrends, searchDarkwebDiscovery,
   analyzeResults, generateKeywordCluster, summarizeSource, detectContentGap,
   resolveSourceIpGeo,
 } from '../utils/api'
+
 import { useSearchStore, useVaultStore } from '../store'
 
 export function useSearch() {
@@ -54,11 +56,23 @@ export function useSearch() {
       // Store related queries for display
       const related = relatedData.status === 'fulfilled' ? relatedData.value : { relatedSearches: [], peopleAlsoAsk: [] }
 
-      // ── Phase 2: Reddit signals ──────────────────────────
-      setProgress('Scanning Reddit for community signals...')
-      try {
-        const redditPosts = await searchReddit(query)
-        redditPosts.slice(0, 10).forEach(post => allResults.push({
+      // ── Phase 2: Community + social signals ──────────────
+      setProgress('Scanning community + social signals...')
+
+      const [
+        redditPostsSettled,
+        hnSettled,
+        twitterSettled,
+        darkwebSettled,
+      ] = await Promise.allSettled([
+        searchReddit(query, 15),
+        searchHackerNews(query, 10),
+        searchTwitterTrends(query, 10),
+        searchDarkwebDiscovery(query, 10),
+      ])
+
+      if (redditPostsSettled.status === 'fulfilled') {
+        redditPostsSettled.value.slice(0, 10).forEach(post => allResults.push({
           title:   post.title,
           link:    `https://reddit.com${post.permalink}`,
           snippet: post.selftext?.slice(0, 200) || post.title,
@@ -67,8 +81,45 @@ export function useSearch() {
           score:   post.score,
           date:    new Date(post.created_utc * 1000).toLocaleDateString(),
         }))
-      } catch (e) {
-        errors.push('Reddit: ' + e.message)
+      } else {
+        errors.push('Reddit: ' + redditPostsSettled.reason?.message)
+      }
+
+      if (hnSettled.status === 'fulfilled') {
+        hnSettled.value.forEach(item => allResults.push({
+          title:   item.title,
+          link:    item.link || '',
+          snippet: item.snippet || item.title,
+          source:  'hackernews',
+          type:    'forum',
+        }))
+      } else {
+        errors.push('HackerNews: ' + hnSettled.reason?.message)
+      }
+
+      if (twitterSettled.status === 'fulfilled') {
+        twitterSettled.value.forEach(t => allResults.push({
+          title:   t.title,
+          link:    t.link,
+          snippet: t.snippet,
+          source:  'twitter',
+          type:    'social',
+          date:    t.date,
+        }))
+      } else {
+        errors.push('Twitter/X: ' + twitterSettled.reason?.message)
+      }
+
+      if (darkwebSettled.status === 'fulfilled') {
+        darkwebSettled.value.forEach(d => allResults.push({
+          title:   d.title,
+          link:    d.link,
+          snippet: d.snippet,
+          source:  'darkweb',
+          type:    'darkweb',
+        }))
+      } else {
+        errors.push('Darkweb discovery: ' + darkwebSettled.reason?.message)
       }
 
       // ── Phase 3: YouTube signals ─────────────────────────
@@ -87,6 +138,7 @@ export function useSearch() {
       } catch (e) {
         errors.push('YouTube: ' + e.message)
       }
+
 
       setProgress(`Found ${allResults.length} sources — running AI analysis...`)
 
@@ -155,6 +207,10 @@ export function useSearch() {
 function classifyURL(url = '') {
   if (!url) return 'web'
   const u = url.toLowerCase()
+
+  // Darkweb / onion domains
+  if (u.includes('.onion') || u.includes('tor hidden') || u.includes('dark web')) return 'darkweb'
+
   if (u.includes('reddit.com'))                 return 'forum'
   if (u.includes('youtube.com'))                return 'video'
   if (u.includes('.edu') || u.includes('scholar')) return 'academic'
@@ -163,6 +219,7 @@ function classifyURL(url = '') {
   if (u.includes('amazon') || u.includes('shop') || u.includes('store')) return 'commercial'
   return 'blog'
 }
+
 
 function applyFilters(results, filters) {
   return results.filter(r => {

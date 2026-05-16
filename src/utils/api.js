@@ -157,6 +157,121 @@ export async function searchYouTube(query, maxResults = 10) {
   return data.items || []
 }
 
+// ── SERPER PAGE-LEVEL DEEP CRAWL ────────────────────────────
+// Serper supports pagination via `start`.
+// We'll use this to simulate Google page 2/3 style crawling.
+export async function searchSerperDeep(query, tab = 'search', pages = 3) {
+  const maxPages = Math.max(1, Math.min(pages, 5))
+  const all = []
+
+  for (let p = 0; p < maxPages; p++) {
+    const start = p * 20
+    const num = 20
+
+    const endpoint = tab === 'news'
+      ? 'https://google.serper.dev/news'
+      : 'https://google.serper.dev/search'
+
+    // Keep conservative: Serper pagination is primarily for the search endpoint.
+    // For non-news tabs, we’ll use `search` endpoint and rely on normal Serper parsing.
+    const body = {
+      q: query,
+      num,
+      start,
+      ...(tab === 'videos' ? { type: 'video' } : {}),
+    }
+
+
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-API-KEY': SERPER_KEY,
+      },
+      body: JSON.stringify(body),
+    })
+
+    if (!res.ok) throw new Error(`SerperDeep API error: ${res.status}`)
+    const data = await res.json()
+
+    if (tab === 'news') {
+      all.push(...(data.news || []))
+    } else {
+      all.push(...(data.organic || []))
+    }
+  }
+
+  return all
+}
+
+// ── HACKER NEWS (via Serper restricted site search) ───────
+export async function searchHackerNews(query, limit = 10) {
+  const bodyQuery = `site:news.ycombinator.com ${query}`
+  const res = await searchSerper(bodyQuery, { site: undefined, type: undefined })
+  const organic = res?.organic || []
+  return organic
+    .slice(0, limit)
+    .map(r => ({
+      title: r.title,
+      link: r.link,
+      snippet: r.snippet,
+    }))
+}
+
+// ── TWITTER/X (via Serper restricted site search) ──────────
+export async function searchTwitterTrends(query, limit = 10) {
+  const bodyQuery = `(${query}) (site:twitter.com OR site:x.com)`
+  const res = await searchSerper(bodyQuery)
+  const organic = res?.organic || []
+  return organic.slice(0, limit).map(r => ({
+    title: r.title,
+    link: r.link,
+    snippet: r.snippet,
+    date: null,
+  }))
+}
+
+// ── DARKWEB DISCOVERY (via Serper operators) ───────────────
+// Note: We are not crawling/onion-routing; we’re only using search indexing
+// to discover `.onion` / dark web related landing pages.
+export async function searchDarkwebDiscovery(query, limit = 10) {
+  const q1 = `(${query}) site:.onion`
+  const q2 = `(${query}) onion`
+  const q3 = `(${query}) ("dark web" OR tor hidden service OR .onion)`
+
+  const [r1, r2, r3] = await Promise.allSettled([
+    searchSerper(q1),
+    searchSerper(q2),
+    searchSerper(q3),
+  ])
+
+  const list = []
+  const push = (data) => {
+    ;(data?.organic || []).forEach(r => list.push(r))
+  }
+  if (r1.status === 'fulfilled') push(r1.value)
+  if (r2.status === 'fulfilled') push(r2.value)
+  if (r3.status === 'fulfilled') push(r3.value)
+
+  // De-dupe by link
+  const seen = new Set()
+  const unique = []
+  for (const r of list) {
+    const link = r.link
+    if (!link || seen.has(link)) continue
+    seen.add(link)
+    unique.push(r)
+    if (unique.length >= limit) break
+  }
+
+  return unique.map(r => ({
+    title: r.title,
+    link: r.link,
+    snippet: r.snippet,
+  }))
+}
+
+
 // ── GOOGLE TRENDS — Momentum via pytrends RSS ───────────────
 // Note: Direct Trends API is unofficial. We use the RSS feed
 // for realtime trending topics and supplement with Serper signals.
