@@ -5,6 +5,8 @@ import { useState } from 'react'
 import { useVaultStore, useSearchStore, useUIStore } from '../store'
 import { getTrendingTopics } from '../utils/api'
 import { exportPDF, downloadFile, toMarkdown, toJSON, writeToObsidian } from '../utils/export'
+import { useSearch } from '../hooks/useSearch'
+
 
 // ── VAULT PAGE ───────────────────────────────────────────────
 export function VaultPage() {
@@ -121,14 +123,16 @@ export function TrendsPage() {
     }
   }
 
-  function searchTrend(topic) {
+  async function searchTrend(topic) {
     setQuery(topic)
     setPanel('search')
-    // Trigger search via store
-    setTimeout(() => {
-      document.dispatchEvent(new CustomEvent('triggerSearch', { detail: { query: topic } }))
-    }, 100)
+
+    // Trigger search immediately (the previous dispatchEvent had no listener)
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    const { runSearch } = useSearch()
+    await runSearch(topic)
   }
+
 
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>

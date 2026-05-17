@@ -143,27 +143,40 @@ export function useSearch() {
       setProgress(`Found ${allResults.length} sources — running AI analysis...`)
 
       // ── Phase 4: AI bulk summarization (batch style) ─────
-      // Summarize top 20 results in parallel (keep cost low)
-      const toSummarize = allResults.slice(0, 20)
+      // Apply domain filters first to reduce downstream cost.
+      const filtered = applyFilters(allResults, filters)
+
+      // Summarize top 20 filtered results in parallel (keep cost low)
+      const toSummarize = filtered.slice(0, 20)
       const summaries = await Promise.allSettled(
         toSummarize.map(r => summarizeSource(r.title, r.snippet || '', r.link))
       )
 
+      // Merge summaries back into the filtered array deterministically
       summaries.forEach((result, i) => {
-        if (result.status === 'fulfilled' && result.value) {
-          allResults[i].aiSummary = result.value.summary
-          allResults[i].quality   = result.value.quality
-          if (!allResults[i].type || allResults[i].type === 'web') {
-            allResults[i].type = result.value.type
+        const target = toSummarize[i]
+        if (result.status === 'fulfilled' && result.value && target?.link) {
+          const t = filtered.find(x => x.link === target.link)
+          if (t) {
+            t.aiSummary = result.value.summary
+            t.quality   = result.value.quality
+            if (!t.type || t.type === 'web') t.type = result.value.type
           }
         }
       })
 
-      // Apply domain filters
-      const filtered = applyFilters(allResults, filters)
+      // Sort a bit to prefer higher-signal sources for downstream summarization/analysis
+      const filteredSorted = [...filtered].sort((a, b) => {
+        const aq = a.qualityRank ?? 0
+        const bq = b.qualityRank ?? 0
+        return bq - aq
+      })
+
+
       setProgress('Resolving source DNS/IP geolocation...')
-      const geolocated = await resolveSourceIpGeo(filtered)
+      const geolocated = await resolveSourceIpGeo(filteredSorted)
       setResults({ results: geolocated, related, query })
+
 
       // ── Phase 5: Deep AI analysis ────────────────────────
       setProgress('Running deep SEO analysis...')
@@ -222,7 +235,7 @@ function classifyURL(url = '') {
 
 
 function applyFilters(results, filters) {
-  return results.filter(r => {
+  return results.filter(r => { // eslint-disable-line
     const url = r.link?.toLowerCase() || ''
 
     // Whitelist: if set, only allow these domains
