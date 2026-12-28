@@ -788,6 +788,7 @@ export async function checkTopicVelocity(topic, previousScore) {
       headers: { 'Content-Type': 'application/json', 'X-API-KEY': SERPER_KEY },
       body: JSON.stringify({ q: topic, num: 5 }),
     })
+    if (!res.ok) throw new Error(`Serper API error: ${res.status}`)
     const data = await res.json()
     const results = data.organic || []
 
@@ -804,6 +805,6 @@ export async function checkTopicVelocity(topic, previousScore) {
       delta: previousScore != null ? parsed.momentumScore - previousScore : 0,
     }
   } catch (e) {
-    return { momentumScore: previousScore || 50, velocitySignal: 'stable', reason: 'Check failed', checkedAt: new Date().toISOString(), delta: 0 }
+    return { momentumScore: previousScore ?? 50, velocitySignal: 'stable', reason: 'Check failed', checkedAt: new Date().toISOString(), delta: 0 }
   }
 }
