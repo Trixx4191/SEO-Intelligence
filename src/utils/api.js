@@ -17,6 +17,7 @@ export async function callClaude(messages, systemPrompt, maxTokens = 1000) {
       'Content-Type': 'application/json',
       'x-api-key': ANTHROPIC_KEY,
       'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
     },
     body: JSON.stringify({
       model: 'claude-haiku-4-5-20251001', // Haiku for speed/cost on bulk tasks
@@ -38,6 +39,7 @@ export async function callClaudeDeep(messages, systemPrompt) {
       'Content-Type': 'application/json',
       'x-api-key': ANTHROPIC_KEY,
       'anthropic-version': '2023-06-01',
+      'anthropic-dangerous-direct-browser-access': 'true',
     },
     body: JSON.stringify({
       model: 'claude-sonnet-4-6',
