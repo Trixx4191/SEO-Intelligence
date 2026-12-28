@@ -627,14 +627,14 @@ export async function getKeywordDifficulty(keywords) {
     location_code: 2840,
   }]
   try {
-    const res = await fetch('https://api.dataforseo.com/v3/dataforseo_labs/google/keyword_difficulty/live', {
+    const res = await fetch('https://api.dataforseo.com/v3/dataforseo_labs/google/bulk_keyword_difficulty/live', {
       method: 'POST',
       headers: { 'Authorization': `Basic ${auth}`, 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
     if (!res.ok) throw new Error(`DataForSEO KD error: ${res.status}`)
     const data = await res.json()
-    const items = data.tasks?.[0]?.result?.items || []
+    const items = data.tasks?.[0]?.result?.[0]?.items || []
     return Object.fromEntries(items.map(i => [i.keyword, { difficulty: i.keyword_difficulty || 0 }]))
   } catch (e) {
     console.warn('DataForSEO KD unavailable:', e.message)
